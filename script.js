@@ -10,10 +10,30 @@ const tourPath = document.querySelector(".tour-connector__path");
 const tourStartButton = document.querySelector("#tour-start");
 const tourActions = document.querySelectorAll("[data-tour-action]");
 const tourBackdrop = document.querySelector(".tour-backdrop");
-const textureUploadInput = document.querySelector("#texture-upload");
 const userTexturesSection = document.querySelector("#user-textures");
 const textureGrid = document.querySelector("#texture-grid");
 const stockGrid = document.querySelector("#stock-grid");
+const openStockLibraryButton = document.querySelector("#open-stock-library-button");
+const toggleUploadedLibraryButton = document.querySelector("#toggle-uploaded-library-button");
+const stockLibraryModal = document.querySelector("#stock-library-modal");
+const closeStockLibraryButton = document.querySelector("#close-stock-library-button");
+const stockLibraryBackdrop = document.querySelector('[data-modal-close="stock-library"]');
+const uploadedLibraryModal = document.querySelector("#uploaded-library-modal");
+const closeUploadedLibraryButton = document.querySelector("#close-uploaded-library-button");
+const uploadedLibraryBackdrop = document.querySelector('[data-modal-close="uploaded-library"]');
+const openImportTextureButton = document.querySelector("#open-import-texture-button");
+const importTextureModal = document.querySelector("#import-texture-modal");
+const closeImportTextureButton = document.querySelector("#close-import-texture-button");
+const importTextureBackdrop = document.querySelector('[data-modal-close="import-texture"]');
+const importTextureInput = document.querySelector("#import-texture-input");
+const pickImportTextureButton = document.querySelector("#pick-import-texture-button");
+const importTexturePreview = document.querySelector("#import-texture-preview");
+const importTextureImage = document.querySelector("#import-texture-image");
+const importTextureFile = document.querySelector("#import-texture-file");
+const importTextureTypes = document.querySelectorAll("[data-upload-kind]");
+const importTextureDecorPlacement = document.querySelector("#import-texture-decor-placement");
+const importTextureDecorPlacementButtons = document.querySelectorAll("[data-decor-placement]");
+const saveImportTextureButton = document.querySelector("#save-import-texture-button");
 const canvasTitle = document.querySelector("#canvas-title");
 const canvasDescription = document.querySelector("#canvas-description");
 const mapGridShell = document.querySelector(".map-grid-shell");
@@ -76,6 +96,14 @@ let gridColumns = 40;
 let gridRows = 30;
 let saveTimer = 0;
 let isRestoringState = false;
+let isStockLibraryOpen = false;
+let isUploadedLibraryOpen = false;
+let isImportTextureOpen = false;
+let pendingUploadFile = null;
+let pendingUploadDataUrl = "";
+let pendingUploadKind = "";
+let pendingUploadDecorPlacement = "";
+let selectedMapElement = null;
 
 const stockAssets = [
   {
@@ -136,19 +164,27 @@ const stockAssets = [
     name: "Угол стены",
     type: "Стена",
     layer: "wall",
-    description: "Тонкий L-образный угол стены поверх пола.",
+    description: "Декоративный L-образный угол стены для аккуратного перекрытия стыка без пола.",
     tileSize: "1x1",
     preview: createTileSvg({
       background: "transparent",
+      viewBox: "0 0 52 52",
+      width: 52,
+      height: 52,
+      radius: 0,
       paths: [
-        { d: "M0 0h100v18H0z", fill: "#d8cfc4", stroke: "#5b4d45", strokeWidth: 2 },
-        { d: "M0 18h18v82H0z", fill: "#998d84", stroke: "#5b4d45", strokeWidth: 2 },
-        { d: "M0 18h82v18H0z", fill: "#998d84", stroke: "#5b4d45", strokeWidth: 2 },
-        { d: "M0 36h18v64H0z", fill: "#6c6058", stroke: "#463a34", strokeWidth: 2 },
-        { d: "M18 18h64v18H18z", fill: "#6c6058", stroke: "#463a34", strokeWidth: 2 },
-        { d: "M0 18h82", fill: "none", stroke: "#f1e7d8", strokeWidth: 2, opacity: 0.6 },
-        { d: "M18 18v82", fill: "none", stroke: "#4a3d36", strokeWidth: 2.2, opacity: 0.85 },
-        { d: "M0 36h18M0 62h18M26 26h18M52 26h18", fill: "none", stroke: "#6f625a", strokeWidth: 1.7, strokeLinecap: "round" },
+        { d: "M0 0h52v7H0z", fill: "#d8cfc4", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M0 0h7v52H0z", fill: "#d8cfc4", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M0 7h52v11H0z", fill: "#9b8f86", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M7 0h11v52H7z", fill: "#9b8f86", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M0 18h30v9H0z", fill: "#685b53", stroke: "#433730", strokeWidth: 1.6 },
+        { d: "M18 0h9v30h-9z", fill: "#685b53", stroke: "#433730", strokeWidth: 1.6 },
+        { d: "M0 2h9v5H0zM18 2h9v5h-9zM36 2h9v5h-9z", fill: "#c8bdb2", stroke: "#5b4d45", strokeWidth: 1 },
+        { d: "M2 0h5v9H2zM2 18h5v9H2zM2 36h5v9H2z", fill: "#c8bdb2", stroke: "#5b4d45", strokeWidth: 1 },
+        { d: "M0 9h52M0 18h30M9 0v52M18 0v30", fill: "none", stroke: "#f4eadb", strokeWidth: 1, opacity: 0.55 },
+        { d: "M0 18h30M18 0v30", fill: "none", stroke: "#3f342d", strokeWidth: 1.4, opacity: 0.85 },
+        { d: "M12 12l8-5 8 5-2 10h-12z", fill: "#b8a99a", stroke: "#574942", strokeWidth: 1.4 },
+        { d: "M16 16h8M20 12v8", fill: "none", stroke: "#ede2d1", strokeWidth: 1, opacity: 0.8 },
       ],
     }),
   },
@@ -172,15 +208,27 @@ const stockAssets = [
     name: "Внутренний угол",
     type: "Стена",
     layer: "wall",
-    description: "Тонкий внутренний угол стены для ниш и вырезов.",
+    description: "Декоративный внутренний угол стены для ниш и вырезов в том же стиле, что и наружный угол.",
     tileSize: "1x1",
     preview: createTileSvg({
       background: "transparent",
+      viewBox: "0 0 52 52",
+      width: 52,
+      height: 52,
+      radius: 0,
       paths: [
-        { d: "M6 16h58v14H6z", fill: "#a79c93", stroke: "#564a43", strokeWidth: 2 },
-        { d: "M6 16h14v58H6z", fill: "#a79c93", stroke: "#564a43", strokeWidth: 2 },
-        { d: "M50 30h14v44H50z", fill: "#a79c93", stroke: "#564a43", strokeWidth: 2 },
-        { d: "M20 60h44v14H20z", fill: "#a79c93", stroke: "#564a43", strokeWidth: 2 },
+        { d: "M0 0h52v7H0z", fill: "#d8cfc4", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M0 0h7v52H0z", fill: "#d8cfc4", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M0 7h52v11H0z", fill: "#9b8f86", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M7 0h11v52H7z", fill: "#9b8f86", stroke: "#5b4d45", strokeWidth: 1.6 },
+        { d: "M0 18h30v9H0z", fill: "#685b53", stroke: "#433730", strokeWidth: 1.6 },
+        { d: "M18 0h9v30h-9z", fill: "#685b53", stroke: "#433730", strokeWidth: 1.6 },
+        { d: "M0 2h9v5H0zM18 2h9v5h-9zM36 2h9v5h-9z", fill: "#c8bdb2", stroke: "#5b4d45", strokeWidth: 1 },
+        { d: "M2 0h5v9H2zM2 18h5v9H2zM2 36h5v9H2z", fill: "#c8bdb2", stroke: "#5b4d45", strokeWidth: 1 },
+        { d: "M0 9h52M0 18h30M9 0v52M18 0v30", fill: "none", stroke: "#f4eadb", strokeWidth: 1, opacity: 0.55 },
+        { d: "M0 18h30M18 0v30", fill: "none", stroke: "#3f342d", strokeWidth: 1.4, opacity: 0.85 },
+        { d: "M12 12l8-5 8 5-2 10h-12z", fill: "#b8a99a", stroke: "#574942", strokeWidth: 1.4 },
+        { d: "M16 16h8M20 12v8", fill: "none", stroke: "#ede2d1", strokeWidth: 1, opacity: 0.8 },
       ],
     }),
   },
@@ -188,14 +236,21 @@ const stockAssets = [
     id: "stone-pillar",
     name: "Каменная колонна",
     type: "Опора",
-    layer: "floor",
+    layer: "wall",
     description: "Опорная колонна для залов, храмов и больших подземных помещений.",
     tileSize: "1x1",
     preview: createTileSvg({
-      background: "#847a72",
+      background: "transparent",
       paths: [
-        { d: "M24 24h48v48H24z", fill: "#c6b7a4", stroke: "#5f5148", strokeWidth: 3 },
-        { d: "M18 18h60v12H18zM18 66h60v12H18zM24 24l48 48M72 24L24 72", fill: "none", stroke: "#7b6a5e", strokeWidth: 2 },
+        { d: "M28 28h40v40H28z", fill: "#d8cfc4", stroke: "#5b4d45", strokeWidth: 1.8 },
+        { d: "M32 32h32v32H32z", fill: "#9b8f86", stroke: "#5b4d45", strokeWidth: 1.8 },
+        { d: "M38 38h20v20H38z", fill: "#685b53", stroke: "#433730", strokeWidth: 1.8 },
+        { d: "M34 24h28v8H34zM34 64h28v8H34z", fill: "#c8bdb2", stroke: "#5b4d45", strokeWidth: 1.2 },
+        { d: "M24 34h8v28H24zM64 34h8v28H64z", fill: "#c8bdb2", stroke: "#5b4d45", strokeWidth: 1.2 },
+        { d: "M32 36h32M32 44h32M36 32v32M44 32v32", fill: "none", stroke: "#f4eadb", strokeWidth: 0.9, opacity: 0.5 },
+        { d: "M38 48h20M48 38v20", fill: "none", stroke: "#3f342d", strokeWidth: 1.4, opacity: 0.85 },
+        { d: "M42 42h12v12H42z", fill: "#b8a99a", stroke: "#574942", strokeWidth: 1.4 },
+        { d: "M45 48h6M48 45v6", fill: "none", stroke: "#ede2d1", strokeWidth: 0.9, opacity: 0.75 },
       ],
     }),
   },
@@ -225,8 +280,22 @@ function createTileSvg({ background, paths, viewBox = "0 0 96 96", width = 96, h
       <rect width="${width}" height="${height}" rx="${radius}" fill="${background}" />
       ${paths
         .map(
-          ({ d, fill, stroke, strokeWidth }) =>
-            `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round" />`
+          ({ d, fill, stroke, strokeWidth, opacity, strokeLinecap, strokeLinejoin }) => {
+            const attributes = [
+              `d="${d}"`,
+              `fill="${fill}"`,
+              `stroke="${stroke}"`,
+              `stroke-width="${strokeWidth}"`,
+              `stroke-linejoin="${strokeLinejoin || "round"}"`,
+              `stroke-linecap="${strokeLinecap || "round"}"`,
+            ];
+
+            if (typeof opacity === "number") {
+              attributes.push(`opacity="${opacity}"`);
+            }
+
+            return `<path ${attributes.join(" ")} />`;
+          }
         )
         .join("")}
     </svg>
@@ -269,11 +338,78 @@ function getAssetLayer(asset) {
 }
 
 function getWallAssetById(assetId) {
-  return stockAssets.find((asset) => asset.id === assetId && asset.layer === "wall") || null;
+  return (
+    stockAssets.find((asset) => asset.id === assetId && asset.layer === "wall") ||
+    uploadedTextures.find((texture) => texture.id === assetId && texture.layer === "wall") ||
+    null
+  );
+}
+
+function getAssetPlacementKind(asset) {
+  if (!asset) {
+    return "floor";
+  }
+
+  if (asset.uploadKind) {
+    return asset.uploadKind;
+  }
+
+  if (asset.id === "brick-wall") {
+    return "wall";
+  }
+
+  if (asset.id === "wall-corner") {
+    return "corner";
+  }
+
+  if (asset.id === "inner-corner") {
+    return "inner-corner";
+  }
+
+  if (asset.id === "stone-pillar") {
+    return "decor";
+  }
+
+  if (asset.id === "diag-wall") {
+    return "diag-wall";
+  }
+
+  return asset.layer === "wall" ? "wall" : "floor";
+}
+
+function getUploadKindLabel(uploadKind) {
+  const labels = {
+    floor: "Пол",
+    wall: "Стена",
+    corner: "Угол",
+    decor: "Декор",
+  };
+
+  return labels[uploadKind] || "Пользовательская";
+}
+
+function getUploadKindDescription(uploadKind) {
+  const descriptions = {
+    floor: "Пользовательская текстура пола. Заполняет клетку целиком.",
+    wall: "Пользовательская текстура стены. Ставится по ближайшей грани клетки.",
+    corner: "Пользовательская угловая текстура. Ставится в угол стены.",
+    decor: "Пользовательский декор. Ставится поверх пола по центру клетки.",
+  };
+
+  return descriptions[uploadKind] || "Пользовательская текстура.";
+}
+
+function getDecorPlacementLabel(decorPlacement) {
+  return decorPlacement === "wall" ? "У стены" : "По центру";
+}
+
+function isStraightWallKind(kind) {
+  const asset = getWallAssetById(kind);
+  return getAssetPlacementKind(asset) === "wall";
 }
 
 function createWallItemId(item) {
-  if (item.kind === "brick-wall") {
+  if (isStraightWallKind(item.kind)) {
     if (typeof item.row === "number" && typeof item.col === "number" && item.edge) {
       return `${item.kind}:${item.orientation}:${item.row}:${item.col}:${item.edge}`;
     }
@@ -384,6 +520,9 @@ function normalizeWallItem(item) {
 }
 
 function clearWalls() {
+  if (selectedMapElement?.type === "wall") {
+    clearSelectedMapElement();
+  }
   wallItems.length = 0;
   renderWalls();
 }
@@ -402,7 +541,7 @@ function removeWallAtPlacement(placement) {
       return false;
     }
 
-    if (item.kind === "brick-wall") {
+    if (isStraightWallKind(item.kind)) {
       if (typeof item.row === "number" && typeof placement.row === "number") {
         return (
           item.orientation === placement.orientation &&
@@ -426,6 +565,9 @@ function removeWallAtPlacement(placement) {
     return false;
   }
 
+  if (selectedMapElement?.type === "wall" && selectedMapElement.wallId === createWallItemId(wallItems[index])) {
+    clearSelectedMapElement();
+  }
   wallItems.splice(index, 1);
   renderWalls();
   scheduleStateSave();
@@ -442,7 +584,7 @@ function upsertWallItem(placement) {
       return false;
     }
 
-    if (item.kind === "brick-wall") {
+    if (isStraightWallKind(item.kind)) {
       if (typeof item.row === "number" && typeof placement.row === "number") {
         return (
           item.orientation === placement.orientation &&
@@ -528,7 +670,9 @@ function createWallPlacement(asset, row, col, localX, localY) {
     return null;
   }
 
-  if (asset.id === "brick-wall") {
+  const placementKind = getAssetPlacementKind(asset);
+
+  if (placementKind === "wall") {
     const edge = getNearestEdge(localX, localY);
     if (edge === "top") {
       return { kind: asset.id, orientation: "h", row, col, edge };
@@ -545,7 +689,7 @@ function createWallPlacement(asset, row, col, localX, localY) {
     return { kind: asset.id, orientation: "v", row, col, edge };
   }
 
-  if (asset.id === "wall-corner") {
+  if (placementKind === "corner") {
     const orientation = getCornerPlacementOrientation(localX, localY);
     if (!orientation) {
       return null;
@@ -559,12 +703,21 @@ function createWallPlacement(asset, row, col, localX, localY) {
     };
   }
 
-  if (asset.id === "inner-corner") {
+  if (placementKind === "inner-corner") {
     return {
       kind: asset.id,
       row,
       col,
       orientation: getCornerOrientation(localX, localY),
+    };
+  }
+
+  if (placementKind === "decor") {
+    return {
+      kind: asset.id,
+      row,
+      col,
+      orientation: asset.decorPlacement === "wall" ? getNearestEdge(localX, localY) : "center",
     };
   }
 
@@ -581,6 +734,7 @@ function createWallSegmentElement(item, metrics) {
   if (!asset) {
     return null;
   }
+  const placementKind = getAssetPlacementKind(asset);
 
   const segment = document.createElement("div");
   segment.className = "wall-segment";
@@ -591,7 +745,7 @@ function createWallSegmentElement(item, metrics) {
   const straightWidth = Math.min(metrics.cellWidth, thickness);
   const { columnGap, rowGap } = getGridGap();
 
-  if (item.kind === "brick-wall") {
+  if (placementKind === "wall") {
     const sprite = document.createElement("div");
     sprite.className = "wall-segment__sprite";
     sprite.style.backgroundImage = `url("${asset.preview}")`;
@@ -660,7 +814,7 @@ function createWallSegmentElement(item, metrics) {
   segment.style.backgroundImage = `url("${asset.preview}")`;
   segment.style.backgroundSize = assetCropScale;
 
-  if (item.kind === "diag-wall") {
+  if (placementKind === "diag-wall") {
     segment.style.backgroundImage = `url("${asset.preview}")`;
     const cellBounds = getCellBounds(item.row, item.col);
     if (!cellBounds) {
@@ -676,6 +830,9 @@ function createWallSegmentElement(item, metrics) {
       segment.style.transform = "scaleX(-1)";
     }
     segment.dataset.wallId = createWallItemId(item);
+    segment.addEventListener("click", () => {
+      selectWallPlacement(segment.dataset.wallId);
+    });
     return segment;
   }
 
@@ -684,23 +841,96 @@ function createWallSegmentElement(item, metrics) {
     return null;
   }
 
-  segment.style.backgroundImage = `url("${asset.preview}")`;
-  segment.classList.add(item.kind === "wall-corner" ? "wall-segment--corner" : "wall-segment--inner");
-
-  if (item.kind === "wall-corner") {
-    const cornerSize = Math.min(cellBounds.width, cellBounds.height) * 0.1;
-    const cornerPositions = {
-      tl: { left: cellBounds.left, top: cellBounds.top },
-      tr: { left: cellBounds.left + cellBounds.width - cornerSize, top: cellBounds.top },
-      bl: { left: cellBounds.left, top: cellBounds.top + cellBounds.height - cornerSize },
-      br: { left: cellBounds.left + cellBounds.width - cornerSize, top: cellBounds.top + cellBounds.height - cornerSize },
+  if (placementKind === "decor") {
+    const pillarSize = Math.min(cellBounds.width, cellBounds.height) * 0.58;
+    const decorOffsets = {
+      center: {
+        left: cellBounds.left + (cellBounds.width - pillarSize) / 2,
+        top: cellBounds.top + (cellBounds.height - pillarSize) / 2,
+      },
+      top: {
+        left: cellBounds.left + (cellBounds.width - pillarSize) / 2,
+        top: cellBounds.top,
+      },
+      right: {
+        left: cellBounds.left + cellBounds.width - pillarSize,
+        top: cellBounds.top + (cellBounds.height - pillarSize) / 2,
+      },
+      bottom: {
+        left: cellBounds.left + (cellBounds.width - pillarSize) / 2,
+        top: cellBounds.top + cellBounds.height - pillarSize,
+      },
+      left: {
+        left: cellBounds.left,
+        top: cellBounds.top + (cellBounds.height - pillarSize) / 2,
+      },
     };
-    const cornerPosition = cornerPositions[item.orientation] || cornerPositions.tl;
+    const decorPosition = decorOffsets[item.orientation] || decorOffsets.center;
 
-    segment.style.left = `${cornerPosition.left}px`;
-    segment.style.top = `${cornerPosition.top}px`;
+    segment.style.left = `${decorPosition.left}px`;
+    segment.style.top = `${decorPosition.top}px`;
+    segment.style.width = `${pillarSize}px`;
+    segment.style.height = `${pillarSize}px`;
+    segment.style.backgroundSize = "100% 100%";
+    segment.style.zIndex = "4";
+    segment.dataset.wallId = createWallItemId(item);
+    segment.addEventListener("click", () => {
+      selectWallPlacement(segment.dataset.wallId);
+    });
+    return segment;
+  }
+
+  segment.style.backgroundImage = `url("${asset.preview}")`;
+  segment.classList.add(placementKind === "inner-corner" ? "wall-segment--inner" : "wall-segment--corner");
+
+  const cornerAnchors = {
+    tl: { x: cellBounds.left, y: cellBounds.top },
+    tr: { x: cellBounds.left + cellBounds.width, y: cellBounds.top },
+    bl: { x: cellBounds.left, y: cellBounds.top + cellBounds.height },
+    br: { x: cellBounds.left + cellBounds.width, y: cellBounds.top + cellBounds.height },
+  };
+
+  if (placementKind === "corner") {
+    const cornerSize = Math.max(
+      Math.min(cellBounds.width, cellBounds.height) * 0.28,
+      Math.max(straightWidth, straightHeight) * 2.15,
+    );
+    const cornerAnchor = cornerAnchors[item.orientation] || cornerAnchors.tl;
+    const cornerOffsets = {
+      tl: { left: 0, top: 0 },
+      tr: { left: -cornerSize, top: 0 },
+      bl: { left: 0, top: -cornerSize },
+      br: { left: -cornerSize, top: -cornerSize },
+    };
+    const cornerOffset = cornerOffsets[item.orientation] || cornerOffsets.tl;
+
+    segment.style.left = `${cornerAnchor.x + cornerOffset.left}px`;
+    segment.style.top = `${cornerAnchor.y + cornerOffset.top}px`;
     segment.style.width = `${cornerSize}px`;
     segment.style.height = `${cornerSize}px`;
+    segment.style.backgroundSize = "100% 100%";
+    segment.style.zIndex = "5";
+  } else if (placementKind === "inner-corner") {
+    const cornerSize = Math.max(
+      Math.min(cellBounds.width, cellBounds.height) * 0.28,
+      Math.max(straightWidth, straightHeight) * 2.15,
+    );
+    const cornerAnchor = cornerAnchors[item.orientation] || cornerAnchors.tl;
+    const innerCornerInset = cornerSize / 2;
+    const cornerOffsets = {
+      tl: { left: -innerCornerInset, top: -innerCornerInset },
+      tr: { left: -innerCornerInset, top: -innerCornerInset },
+      bl: { left: -innerCornerInset, top: -innerCornerInset },
+      br: { left: -innerCornerInset, top: -innerCornerInset },
+    };
+    const cornerOffset = cornerOffsets[item.orientation] || cornerOffsets.tl;
+
+    segment.style.left = `${cornerAnchor.x + cornerOffset.left}px`;
+    segment.style.top = `${cornerAnchor.y + cornerOffset.top}px`;
+    segment.style.width = `${cornerSize}px`;
+    segment.style.height = `${cornerSize}px`;
+    segment.style.backgroundSize = "100% 100%";
+    segment.style.zIndex = "5";
   } else {
     segment.style.left = `${cellBounds.left}px`;
     segment.style.top = `${cellBounds.top}px`;
@@ -715,8 +945,21 @@ function createWallSegmentElement(item, metrics) {
     br: "scale(-1, -1)",
   };
 
-  segment.style.transform = cornerTransforms[item.orientation] || "";
+  const innerCornerTransforms = {
+    tl: "scale(-1, -1)",
+    tr: "scaleY(-1)",
+    bl: "scaleX(-1)",
+    br: "",
+  };
+
+  segment.style.transform =
+    placementKind === "inner-corner"
+      ? innerCornerTransforms[item.orientation] || ""
+      : cornerTransforms[item.orientation] || "";
   segment.dataset.wallId = createWallItemId(item);
+  segment.addEventListener("click", () => {
+    selectWallPlacement(segment.dataset.wallId);
+  });
   return segment;
 }
 
@@ -730,6 +973,8 @@ function renderWalls() {
       wallOverlay.appendChild(segment);
     }
   });
+
+  syncSelectedMapElement();
 }
 
 function scheduleStateSave() {
@@ -756,6 +1001,278 @@ function syncSelectionState() {
   });
 }
 
+function syncLibraryControls() {
+  if (openStockLibraryButton) {
+    openStockLibraryButton.classList.toggle("is-active", isStockLibraryOpen);
+    openStockLibraryButton.setAttribute("aria-pressed", String(isStockLibraryOpen));
+  }
+
+  if (toggleUploadedLibraryButton) {
+    toggleUploadedLibraryButton.classList.toggle("is-active", isUploadedLibraryOpen);
+    toggleUploadedLibraryButton.setAttribute("aria-pressed", String(isUploadedLibraryOpen));
+  }
+}
+
+function syncOverlayScrollLock() {
+  const shouldLockScroll =
+    isStockLibraryOpen ||
+    isUploadedLibraryOpen ||
+    isImportTextureOpen ||
+    (tourLayer && !tourLayer.hidden);
+
+  document.body.classList.toggle("tour-active", Boolean(shouldLockScroll));
+}
+
+function openStockLibraryModal() {
+  if (!stockLibraryModal) {
+    return;
+  }
+
+  isStockLibraryOpen = true;
+  stockLibraryModal.hidden = false;
+  stockLibraryModal.setAttribute("aria-hidden", "false");
+  syncOverlayScrollLock();
+  syncLibraryControls();
+}
+
+function closeStockLibraryModal() {
+  if (!stockLibraryModal) {
+    return;
+  }
+
+  isStockLibraryOpen = false;
+  stockLibraryModal.hidden = true;
+  stockLibraryModal.setAttribute("aria-hidden", "true");
+  syncOverlayScrollLock();
+  syncLibraryControls();
+}
+
+function openUploadedLibraryModal() {
+  if (!uploadedLibraryModal) {
+    return;
+  }
+
+  isUploadedLibraryOpen = true;
+  uploadedLibraryModal.hidden = false;
+  uploadedLibraryModal.setAttribute("aria-hidden", "false");
+  syncOverlayScrollLock();
+  syncLibraryControls();
+}
+
+function closeUploadedLibraryModal() {
+  if (!uploadedLibraryModal) {
+    return;
+  }
+
+  isUploadedLibraryOpen = false;
+  uploadedLibraryModal.hidden = true;
+  uploadedLibraryModal.setAttribute("aria-hidden", "true");
+  syncOverlayScrollLock();
+  syncLibraryControls();
+}
+
+function resetImportTextureState() {
+  pendingUploadFile = null;
+  pendingUploadDataUrl = "";
+  pendingUploadKind = "";
+  pendingUploadDecorPlacement = "";
+
+  if (importTextureInput) {
+    importTextureInput.value = "";
+  }
+
+  if (importTexturePreview) {
+    importTexturePreview.hidden = true;
+  }
+
+  if (importTextureImage) {
+    importTextureImage.removeAttribute("src");
+  }
+
+  if (importTextureFile) {
+    importTextureFile.textContent = "Файл не выбран";
+  }
+
+  importTextureTypes.forEach((button) => {
+    button.classList.remove("is-active");
+    button.setAttribute("aria-pressed", "false");
+  });
+
+  importTextureDecorPlacementButtons.forEach((button) => {
+    button.classList.remove("is-active");
+    button.setAttribute("aria-pressed", "false");
+  });
+
+  if (importTextureDecorPlacement) {
+    importTextureDecorPlacement.hidden = true;
+  }
+
+  if (saveImportTextureButton) {
+    saveImportTextureButton.disabled = true;
+  }
+}
+
+function selectAsset(assetSource, assetId, title, description) {
+  activeAssetSource = assetSource;
+  activeAssetId = assetId;
+  updateCanvasSelectionText(title, description);
+  syncSelectionState();
+  scheduleStateSave();
+}
+
+function syncSelectedMapElement() {
+  document.querySelectorAll(".map-cell.is-selected-element, .wall-segment.is-selected-element").forEach((element) => {
+    element.classList.remove("is-selected-element");
+  });
+
+  if (!selectedMapElement) {
+    return;
+  }
+
+  if (selectedMapElement.type === "floor") {
+    const cell = gridCells.find(
+      (candidate) =>
+        Number(candidate.dataset.row) === selectedMapElement.row &&
+        Number(candidate.dataset.col) === selectedMapElement.col
+    );
+    cell?.classList.add("is-selected-element");
+    return;
+  }
+
+  const wallSegment = wallOverlay.querySelector(`[data-wall-id="${selectedMapElement.wallId}"]`);
+  wallSegment?.classList.add("is-selected-element");
+}
+
+function clearSelectedMapElement() {
+  selectedMapElement = null;
+  syncSelectedMapElement();
+}
+
+function selectFloorPlacement(cell) {
+  if (!cell?.dataset.floorAssetId || !cell.dataset.floorAssetSource) {
+    return;
+  }
+
+  const asset = getAssetForPlacement(cell.dataset.floorAssetId, cell.dataset.floorAssetSource);
+  if (!asset) {
+    return;
+  }
+
+  selectedMapElement = {
+    type: "floor",
+    row: Number(cell.dataset.row),
+    col: Number(cell.dataset.col),
+  };
+  syncSelectedMapElement();
+  selectAsset(
+    cell.dataset.floorAssetSource,
+    cell.dataset.floorAssetId,
+    cell.dataset.floorAssetSource === "upload" ? asset.file.name : asset.name,
+    cell.dataset.floorAssetSource === "upload"
+      ? getUploadKindDescription(asset.uploadKind)
+      : asset.description
+  );
+}
+
+function selectWallPlacement(wallId) {
+  if (!wallId) {
+    return;
+  }
+
+  const item = wallItems.find((candidate) => createWallItemId(candidate) === wallId);
+  if (!item) {
+    return;
+  }
+
+  const asset = getWallAssetById(item.kind);
+  if (!asset) {
+    return;
+  }
+
+  const isUploadedAsset = uploadedTextures.some((texture) => texture.id === item.kind);
+  selectedMapElement = {
+    type: "wall",
+    wallId,
+  };
+  syncSelectedMapElement();
+  selectAsset(
+    isUploadedAsset ? "upload" : "stock",
+    item.kind,
+    isUploadedAsset ? asset.file.name : asset.name,
+    isUploadedAsset ? getUploadKindDescription(asset.uploadKind) : asset.description
+  );
+}
+
+function removeUploadedTexture(textureId) {
+  const textureIndex = uploadedTextures.findIndex((texture) => texture.id === textureId);
+  if (textureIndex === -1) {
+    return;
+  }
+
+  gridCells.forEach((cell) => {
+    if (cell.dataset.floorAssetSource === "upload" && cell.dataset.floorAssetId === textureId) {
+      cell.dataset.floorAssetId = "";
+      cell.dataset.floorAssetSource = "";
+      cell.style.removeProperty("--floor-image");
+      cell.classList.remove("is-filled");
+    }
+  });
+
+  for (let index = wallItems.length - 1; index >= 0; index -= 1) {
+    if (wallItems[index].kind === textureId) {
+      wallItems.splice(index, 1);
+    }
+  }
+
+  uploadedTextures.splice(textureIndex, 1);
+  renderWalls();
+  renderUploadedTextures();
+
+  if (activeAssetSource === "upload" && activeAssetId === textureId) {
+    const fallbackAsset = stockAssets[0];
+    selectAsset("stock", fallbackAsset.id, fallbackAsset.name, fallbackAsset.description);
+    return;
+  }
+
+  scheduleStateSave();
+}
+
+function syncImportTextureSubmitState() {
+  if (saveImportTextureButton) {
+    const needsDecorPlacement = pendingUploadKind === "decor";
+    saveImportTextureButton.disabled = !(
+      pendingUploadFile &&
+      pendingUploadDataUrl &&
+      pendingUploadKind &&
+      (!needsDecorPlacement || pendingUploadDecorPlacement)
+    );
+  }
+}
+
+function openImportTextureModal() {
+  if (!importTextureModal) {
+    return;
+  }
+
+  resetImportTextureState();
+  isImportTextureOpen = true;
+  importTextureModal.hidden = false;
+  importTextureModal.setAttribute("aria-hidden", "false");
+  syncOverlayScrollLock();
+}
+
+function closeImportTextureModal() {
+  if (!importTextureModal) {
+    return;
+  }
+
+  isImportTextureOpen = false;
+  importTextureModal.hidden = true;
+  importTextureModal.setAttribute("aria-hidden", "true");
+  resetImportTextureState();
+  syncOverlayScrollLock();
+}
+
 function applyAssetToCell(cell, asset, source = activeAssetSource) {
   if (!cell || !asset) {
     return;
@@ -774,6 +1291,14 @@ function applyAssetToCell(cell, asset, source = activeAssetSource) {
 }
 
 function clearCell(cell) {
+  if (
+    selectedMapElement?.type === "floor" &&
+    Number(cell.dataset.row) === selectedMapElement.row &&
+    Number(cell.dataset.col) === selectedMapElement.col
+  ) {
+    clearSelectedMapElement();
+  }
+
   cell.dataset.floorAssetId = "";
   cell.dataset.floorAssetSource = "";
   cell.style.removeProperty("--floor-image");
@@ -782,6 +1307,14 @@ function clearCell(cell) {
 }
 
 function clearCellFloor(cell) {
+  if (
+    selectedMapElement?.type === "floor" &&
+    Number(cell.dataset.row) === selectedMapElement.row &&
+    Number(cell.dataset.col) === selectedMapElement.col
+  ) {
+    clearSelectedMapElement();
+  }
+
   cell.dataset.floorAssetId = "";
   cell.dataset.floorAssetSource = "";
   cell.style.removeProperty("--floor-image");
@@ -920,6 +1453,9 @@ function serializeUploadedTextures() {
   return uploadedTextures.map((texture) => ({
     id: texture.id,
     url: texture.url,
+    uploadKind: texture.uploadKind,
+    decorPlacement: texture.decorPlacement,
+    layer: texture.layer,
     file: {
       name: texture.file.name,
       size: texture.file.size,
@@ -977,6 +1513,14 @@ function restoreUploadedTextures(savedTextures) {
     uploadedTextures.push({
       id: texture.id,
       url: texture.url,
+      preview: texture.url,
+      uploadKind: texture.uploadKind || "floor",
+      decorPlacement: texture.decorPlacement || "center",
+      layer: texture.layer || ((texture.uploadKind || "floor") === "floor" ? "floor" : "wall"),
+      name: texture.file.name,
+      type: getUploadKindLabel(texture.uploadKind || "floor"),
+      tileSize: "1x1",
+      description: getUploadKindDescription(texture.uploadKind || "floor"),
       file: {
         name: texture.file.name,
         size: texture.file.size || 0,
@@ -992,10 +1536,19 @@ function updateGridInputs() {
   gridHeightInput.value = String(gridRows);
 }
 
-function createStoredTextureRecord(file, dataUrl) {
+function createStoredTextureRecord(file, dataUrl, uploadKind = "floor", decorPlacement = "center") {
+  const layer = uploadKind === "floor" ? "floor" : "wall";
   return {
     id: createUploadAssetId(file),
     url: dataUrl,
+    preview: dataUrl,
+    uploadKind,
+    decorPlacement,
+    layer,
+    name: file.name,
+    type: getUploadKindLabel(uploadKind),
+    tileSize: "1x1",
+    description: getUploadKindDescription(uploadKind),
     file: {
       name: file.name,
       size: file.size,
@@ -1031,6 +1584,9 @@ function buildMapGrid(savedState = null) {
       cell.setAttribute("aria-label", `Клетка ${col + 1}, ${row + 1}`);
       cell.addEventListener("pointerdown", handleCellPointerDown);
       cell.addEventListener("pointerenter", handleCellPointerEnter);
+      cell.addEventListener("dblclick", () => {
+        selectFloorPlacement(cell);
+      });
       cell.addEventListener("contextmenu", (event) => event.preventDefault());
       gridCells.push(cell);
       mapGrid.appendChild(cell);
@@ -1038,6 +1594,7 @@ function buildMapGrid(savedState = null) {
   }
 
   restoreGridState(savedState);
+  syncSelectedMapElement();
   renderWalls();
 }
 
@@ -1117,34 +1674,48 @@ function createTextureCard(texture) {
   const meta = document.createElement("div");
   meta.className = "texture-card__meta";
 
+  const header = document.createElement("div");
+  header.className = "texture-card__header";
+
   const name = document.createElement("p");
   name.className = "texture-card__name";
   name.textContent = texture.file.name;
 
+  const removeButton = document.createElement("button");
+  removeButton.className = "texture-card__remove";
+  removeButton.type = "button";
+  removeButton.textContent = "Удалить";
+  removeButton.setAttribute("aria-label", `Удалить ${texture.file.name}`);
+  removeButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    removeUploadedTexture(texture.id);
+  });
+
   const details = document.createElement("p");
   details.className = "texture-card__details";
   const sizeKb = Math.max(1, Math.round(texture.file.size / 1024));
-  details.textContent = `${sizeKb} KB · Пользовательская`;
+  const decorSuffix =
+    texture.uploadKind === "decor" ? ` · ${getDecorPlacementLabel(texture.decorPlacement)}` : "";
+  details.textContent = `${sizeKb} KB · ${getUploadKindLabel(texture.uploadKind)}${decorSuffix}`;
 
-  meta.append(name, details);
+  header.append(name, removeButton);
+  meta.append(header, details);
   button.append(preview, meta);
   button.addEventListener("click", () => {
-    activeAssetSource = "upload";
-    activeAssetId = texture.id;
-    updateCanvasSelectionText(
+    selectAsset(
+      "upload",
+      texture.id,
       texture.file.name,
-      "Пользовательская текстура выбрана. Рисуйте ею по сетке так же, как встроенными тайлами."
+      getUploadKindDescription(texture.uploadKind)
     );
-    syncSelectionState();
-    scheduleStateSave();
   });
 
   return button;
 }
 
-function createStockCard(asset) {
+function createStockCard(asset, compact = false) {
   const button = document.createElement("button");
-  button.className = "stock-card";
+  button.className = compact ? "stock-card stock-card--compact" : "stock-card";
   button.type = "button";
   button.dataset.assetId = asset.id;
   button.dataset.assetSource = "stock";
@@ -1199,7 +1770,7 @@ function createStockCard(asset) {
 function renderStockAssets() {
   stockGrid.replaceChildren();
   stockAssets.forEach((asset) => {
-    stockGrid.appendChild(createStockCard(asset));
+    stockGrid.appendChild(createStockCard(asset, true));
   });
 }
 
@@ -1210,34 +1781,98 @@ function renderUploadedTextures() {
     textureGrid.appendChild(createTextureCard(texture));
   });
 
-  userTexturesSection.hidden = uploadedTextures.length === 0;
+  if (userTexturesSection) {
+    userTexturesSection.hidden = uploadedTextures.length === 0;
+  }
+
   syncSelectionState();
 }
 
-async function handleTextureUpload(event) {
-  const files = Array.from(event.target.files || []).filter((file) => file.type.startsWith("image/"));
-  if (!files.length) {
+async function handleImportTextureSelection(event) {
+  const [file] = Array.from(event.target.files || []).filter((candidate) => candidate.type.startsWith("image/"));
+  if (!file) {
     return;
   }
 
-  const newTextures = await Promise.all(files.map(async (file) => {
-    const textureId = createUploadAssetId(file);
-    const alreadyAdded = uploadedTextures.some((texture) => texture.id === textureId);
-    if (alreadyAdded) {
-      return null;
-    }
+  pendingUploadFile = file;
+  pendingUploadDataUrl = await readFileAsDataUrl(file);
 
-    const dataUrl = await readFileAsDataUrl(file);
-    return createStoredTextureRecord(file, dataUrl);
-  }));
+  if (importTexturePreview && importTextureImage) {
+    importTextureImage.src = pendingUploadDataUrl;
+    importTexturePreview.hidden = false;
+  }
 
-  newTextures.filter(Boolean).forEach((texture) => {
-    uploadedTextures.push(texture);
+  if (importTextureFile) {
+    importTextureFile.textContent = file.name;
+  }
+
+  syncImportTextureSubmitState();
+}
+
+function handleImportTextureKindSelect(event) {
+  const selectedButton = event.currentTarget;
+  pendingUploadKind = selectedButton.dataset.uploadKind || "";
+
+  importTextureTypes.forEach((button) => {
+    const isActive = button === selectedButton;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
   });
 
+  if (importTextureDecorPlacement) {
+    importTextureDecorPlacement.hidden = pendingUploadKind !== "decor";
+  }
+
+  if (pendingUploadKind !== "decor") {
+    pendingUploadDecorPlacement = "";
+    importTextureDecorPlacementButtons.forEach((button) => {
+      button.classList.remove("is-active");
+      button.setAttribute("aria-pressed", "false");
+    });
+  }
+
+  syncImportTextureSubmitState();
+}
+
+function handleImportTextureDecorPlacementSelect(event) {
+  const selectedButton = event.currentTarget;
+  pendingUploadDecorPlacement = selectedButton.dataset.decorPlacement || "";
+
+  importTextureDecorPlacementButtons.forEach((button) => {
+    const isActive = button === selectedButton;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+
+  syncImportTextureSubmitState();
+}
+
+function handleImportTextureSave() {
+  if (!pendingUploadFile || !pendingUploadDataUrl || !pendingUploadKind) {
+    return;
+  }
+
+  const storedTexture = createStoredTextureRecord(
+    pendingUploadFile,
+    pendingUploadDataUrl,
+    pendingUploadKind,
+    pendingUploadKind === "decor" ? pendingUploadDecorPlacement : "center"
+  );
+  const existingIndex = uploadedTextures.findIndex((texture) => texture.id === storedTexture.id);
+
+  if (existingIndex >= 0) {
+    uploadedTextures[existingIndex] = storedTexture;
+  } else {
+    uploadedTextures.push(storedTexture);
+  }
+
   renderUploadedTextures();
+  activeAssetSource = "upload";
+  activeAssetId = storedTexture.id;
+  updateCanvasSelectionText(storedTexture.file.name, getUploadKindDescription(storedTexture.uploadKind));
+  syncSelectionState();
   scheduleStateSave();
-  event.target.value = "";
+  closeImportTextureModal();
 }
 
 function clamp(value, min, max) {
@@ -1414,16 +2049,16 @@ function closeTour() {
   activeTourTarget?.classList.remove("tour-target");
   activeTourTarget = null;
   activeTourIndex = -1;
-  document.body.classList.remove("tour-active");
   tourLayer.hidden = true;
   tourLayer.setAttribute("aria-hidden", "true");
+  syncOverlayScrollLock();
 }
 
 function openTour(startIndex = 0) {
   activeTourIndex = startIndex;
-  document.body.classList.add("tour-active");
   tourLayer.hidden = false;
   tourLayer.setAttribute("aria-hidden", "false");
+  syncOverlayScrollLock();
   renderTourStep();
 
   try {
@@ -1495,6 +2130,21 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && isImportTextureOpen) {
+    closeImportTextureModal();
+    return;
+  }
+
+  if (event.key === "Escape" && isStockLibraryOpen) {
+    closeStockLibraryModal();
+    return;
+  }
+
+  if (event.key === "Escape" && isUploadedLibraryOpen) {
+    closeUploadedLibraryModal();
+    return;
+  }
+
   if (activeTourIndex < 0) {
     return;
   }
@@ -1564,7 +2214,7 @@ const initialAsset = getActiveAsset() || stockAssets[0];
 if (activeAssetSource === "upload") {
   updateCanvasSelectionText(
     initialAsset.file.name,
-    "Пользовательская текстура выбрана. Рисуйте ею по сетке так же, как встроенными тайлами."
+    getUploadKindDescription(initialAsset.uploadKind)
   );
 } else {
   updateCanvasSelectionText(initialAsset.name, initialAsset.description);
@@ -1577,7 +2227,26 @@ if (!savedAppState?.grid) {
   fillMapWithActiveAsset();
 }
 
-textureUploadInput.addEventListener("change", handleTextureUpload);
+syncLibraryControls();
+
 clearMapButton.addEventListener("click", clearMap);
 fillFloorButton.addEventListener("click", fillMapWithActiveAsset);
 gridSizeForm.addEventListener("submit", handleGridSizeSubmit);
+openStockLibraryButton?.addEventListener("click", openStockLibraryModal);
+toggleUploadedLibraryButton?.addEventListener("click", openUploadedLibraryModal);
+closeStockLibraryButton?.addEventListener("click", closeStockLibraryModal);
+stockLibraryBackdrop?.addEventListener("click", closeStockLibraryModal);
+closeUploadedLibraryButton?.addEventListener("click", closeUploadedLibraryModal);
+uploadedLibraryBackdrop?.addEventListener("click", closeUploadedLibraryModal);
+openImportTextureButton?.addEventListener("click", openImportTextureModal);
+closeImportTextureButton?.addEventListener("click", closeImportTextureModal);
+importTextureBackdrop?.addEventListener("click", closeImportTextureModal);
+pickImportTextureButton?.addEventListener("click", () => importTextureInput?.click());
+importTextureInput?.addEventListener("change", handleImportTextureSelection);
+saveImportTextureButton?.addEventListener("click", handleImportTextureSave);
+importTextureTypes.forEach((button) => {
+  button.addEventListener("click", handleImportTextureKindSelect);
+});
+importTextureDecorPlacementButtons.forEach((button) => {
+  button.addEventListener("click", handleImportTextureDecorPlacementSelect);
+});

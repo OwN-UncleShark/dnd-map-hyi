@@ -41,17 +41,25 @@
           <div class="scroll-cap scroll-cap--bottom" aria-hidden="true"></div>
         </section>
 
-        <section class="panel-card panel-card--scroll">
+        <section class="panel-card panel-card--scroll" data-tour="assets">
           <div class="scroll-cap scroll-cap--top" aria-hidden="true"></div>
           <div class="panel-heading">
-            <p class="panel-kicker">Project</p>
-            <h2>Сцена</h2>
+            <p class="panel-kicker">Assets</p>
+            <h2>Библиотека</h2>
           </div>
-          <ul class="plain-list">
-            <li>Размер карты: 40 x 30</li>
-            <li>Режим: Черновик</li>
-            <li>Сетка: Квадраты 5 ft</li>
-          </ul>
+          <div class="library-switcher" aria-label="Разделы библиотеки">
+            <button class="ghost-button library-switcher__button" type="button" id="open-stock-library-button">
+              Базовые элементы
+            </button>
+            <button class="ghost-button library-switcher__button" type="button" id="toggle-uploaded-library-button">
+              Загруженные элементы
+            </button>
+          </div>
+          <div class="asset-list">
+            <div class="asset-item">Папка текстур</div>
+            <div class="asset-item">Пропсы и декор</div>
+            <div class="asset-item">Эффекты окружения</div>
+          </div>
           <div class="scroll-cap scroll-cap--bottom" aria-hidden="true"></div>
         </section>
       </aside>
@@ -98,50 +106,90 @@
           </div>
         </div>
       </section>
-
-      <aside class="sidebar right-panel">
-        <section class="panel-card panel-card--scroll" data-tour="assets">
-          <div class="scroll-cap scroll-cap--top" aria-hidden="true"></div>
-          <div class="panel-heading">
-            <p class="panel-kicker">Assets</p>
-            <h2>Библиотека</h2>
-          </div>
-          <div class="asset-upload">
-            <input
-              class="asset-upload__input"
-              id="texture-upload"
-              type="file"
-              accept="image/*"
-              multiple
-            >
-            <label class="asset-upload__button ghost-button" for="texture-upload">
-              Добавить текстуры
-            </label>
-            <p class="asset-upload__hint">Выберите изображения из галереи устройства, чтобы добавить их в библиотеку.</p>
-          </div>
-          <div class="stock-assets">
-            <div class="panel-heading panel-heading--compact">
-              <p class="panel-kicker">Stock Set</p>
-              <h2>Базовые элементы карты</h2>
-            </div>
-            <div class="stock-grid" id="stock-grid"></div>
-          </div>
-          <div class="asset-list">
-            <div class="asset-item">Папка текстур</div>
-            <div class="asset-item">Пропсы и декор</div>
-            <div class="asset-item">Эффекты окружения</div>
-          </div>
-          <div class="user-textures" id="user-textures" hidden>
-            <div class="panel-heading panel-heading--compact">
-              <p class="panel-kicker">Custom</p>
-              <h2>Ваши текстуры</h2>
-            </div>
-            <div class="texture-grid" id="texture-grid"></div>
-          </div>
-          <div class="scroll-cap scroll-cap--bottom" aria-hidden="true"></div>
-        </section>
-      </aside>
     </main>
+  </div>
+
+  <div class="asset-modal" id="stock-library-modal" hidden aria-hidden="true">
+    <div class="asset-modal__backdrop" data-modal-close="stock-library"></div>
+    <section class="asset-modal__card" role="dialog" aria-modal="true" aria-labelledby="stock-library-title">
+      <div class="asset-modal__header">
+        <div>
+          <p class="panel-kicker">Stock Set</p>
+          <h2 id="stock-library-title">Базовые элементы карты</h2>
+        </div>
+        <button class="ghost-button asset-modal__close" type="button" id="close-stock-library-button">Закрыть</button>
+      </div>
+      <p class="asset-modal__copy">Выберите базовую текстуру или элемент. Карточки здесь компактнее и показывают только иконку и название.</p>
+      <div class="stock-grid stock-grid--modal" id="stock-grid"></div>
+    </section>
+  </div>
+
+  <div class="asset-modal" id="uploaded-library-modal" hidden aria-hidden="true">
+    <div class="asset-modal__backdrop" data-modal-close="uploaded-library"></div>
+    <section class="asset-modal__card" role="dialog" aria-modal="true" aria-labelledby="uploaded-library-title">
+      <div class="asset-modal__header">
+        <div>
+          <p class="panel-kicker">Custom</p>
+          <h2 id="uploaded-library-title">Загруженные элементы</h2>
+        </div>
+        <button class="ghost-button asset-modal__close" type="button" id="close-uploaded-library-button">Закрыть</button>
+      </div>
+      <p class="asset-modal__copy">Добавляйте свои текстуры и выбирайте их из отдельного всплывающего окна.</p>
+      <div class="asset-upload">
+        <button class="asset-upload__button ghost-button" type="button" id="open-import-texture-button">
+          Добавить текстуры
+        </button>
+        <p class="asset-upload__hint">Откроется отдельное окно, где можно загрузить файл и выбрать механику элемента.</p>
+      </div>
+      <div class="user-textures" id="user-textures">
+        <div class="texture-grid" id="texture-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="asset-modal" id="import-texture-modal" hidden aria-hidden="true">
+    <div class="asset-modal__backdrop" data-modal-close="import-texture"></div>
+    <section class="asset-modal__card asset-modal__card--narrow" role="dialog" aria-modal="true" aria-labelledby="import-texture-title">
+      <div class="asset-modal__header">
+        <div>
+          <p class="panel-kicker">Import</p>
+          <h2 id="import-texture-title">Новая текстура</h2>
+        </div>
+        <button class="ghost-button asset-modal__close" type="button" id="close-import-texture-button">Закрыть</button>
+      </div>
+      <p class="asset-modal__copy">Сначала загрузите файл, затем выберите, как этот ассет должен работать в редакторе.</p>
+      <div class="import-texture">
+        <input
+          class="asset-upload__input"
+          id="import-texture-input"
+          type="file"
+          accept="image/*"
+        >
+        <button class="asset-upload__button ghost-button" type="button" id="pick-import-texture-button">
+          Выбрать файл
+        </button>
+        <div class="import-texture__preview" id="import-texture-preview" hidden>
+          <img class="import-texture__image" id="import-texture-image" alt="Предпросмотр текстуры">
+        </div>
+        <p class="import-texture__file" id="import-texture-file">Файл не выбран</p>
+        <div class="import-texture__types" id="import-texture-types" aria-label="Тип элемента">
+          <button class="ghost-button import-texture__type" type="button" data-upload-kind="floor">Пол</button>
+          <button class="ghost-button import-texture__type" type="button" data-upload-kind="wall">Стена</button>
+          <button class="ghost-button import-texture__type" type="button" data-upload-kind="corner">Угол</button>
+          <button class="ghost-button import-texture__type" type="button" data-upload-kind="decor">Декор</button>
+        </div>
+        <div class="import-texture__decor-placement" id="import-texture-decor-placement" hidden>
+          <p class="import-texture__label">Размещение декора</p>
+          <div class="import-texture__types" aria-label="Положение декора">
+            <button class="ghost-button import-texture__type" type="button" data-decor-placement="center">По центру</button>
+            <button class="ghost-button import-texture__type" type="button" data-decor-placement="wall">У стены</button>
+          </div>
+        </div>
+        <button class="primary-button import-texture__submit" type="button" id="save-import-texture-button" disabled>
+          Добавить в библиотеку
+        </button>
+      </div>
+    </section>
   </div>
 
   <div class="tour-layer" hidden aria-hidden="true">
