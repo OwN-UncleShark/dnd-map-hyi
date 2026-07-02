@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DND Map Forge</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-vignette"></div>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">DND Map Constructor</p>
+        <h1>DND Map Forge</h1>
+      </div>
+      <nav class="topbar-actions" aria-label="Основная навигация">
+        <button class="ghost-button" type="button" data-tour="project">Новый проект</button>
+        <button class="ghost-button" type="button" data-tour="templates">Шаблоны</button>
+        <button class="ghost-button" type="button" id="tour-start">Обучение</button>
+        <button class="primary-button" type="button" data-tour="export">Экспорт</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar left-panel">
+        <section class="panel-card panel-card--scroll" data-tour="toolkit">
+          <div class="scroll-cap scroll-cap--top" aria-hidden="true"></div>
+          <div class="panel-heading">
+            <p class="panel-kicker">Toolkit</p>
+            <h2>Инструменты</h2>
+          </div>
+          <div class="tool-grid">
+            <button class="tool-card is-active" type="button">Слои</button>
+            <button class="tool-card" type="button">Тайлы</button>
+            <button class="tool-card" type="button">Кисти</button>
+            <button class="tool-card" type="button">Объекты</button>
+            <button class="tool-card" type="button">Свет</button>
+            <button class="tool-card" type="button">Сетки</button>
+          </div>
+          <div class="scroll-cap scroll-cap--bottom" aria-hidden="true"></div>
+        </section>
+
+        <section class="panel-card panel-card--scroll">
+          <div class="scroll-cap scroll-cap--top" aria-hidden="true"></div>
+          <div class="panel-heading">
+            <p class="panel-kicker">Project</p>
+            <h2>Сцена</h2>
+          </div>
+          <ul class="plain-list">
+            <li>Размер карты: 40 x 30</li>
+            <li>Режим: Черновик</li>
+            <li>Сетка: Квадраты 5 ft</li>
+          </ul>
+          <div class="scroll-cap scroll-cap--bottom" aria-hidden="true"></div>
+        </section>
+      </aside>
+
+      <section class="canvas-panel" aria-label="Рабочая область карты">
+        <div class="canvas-toolbar" data-tour="toolbar">
+          <button class="toolbar-button" type="button">Перемещение</button>
+          <button class="toolbar-button" type="button">Масштаб</button>
+          <button class="toolbar-button" type="button">Линейка</button>
+          <button class="toolbar-button" type="button">Снап</button>
+        </div>
+
+        <div class="map-stage" data-tour="canvas">
+          <div class="map-stage__glow"></div>
+          <div class="map-canvas">
+            <div class="map-canvas__hud">
+              <div class="map-canvas__status">
+                <p class="canvas-label">Зона конструктора</p>
+                <h2 id="canvas-title">Брусчатка</h2>
+                <p class="canvas-copy" id="canvas-description">
+                  Выберите тайл справа и расставляйте его по сетке кликом или протягиванием мыши. Правая кнопка стирает клетки.
+                </p>
+              </div>
+              <div class="map-canvas__actions">
+                <form class="grid-size-form" id="grid-size-form">
+                  <label class="grid-size-field">
+                    <span class="grid-size-label">Ширина</span>
+                    <input class="grid-size-input" id="grid-width-input" type="number" min="5" max="80" step="1" value="40">
+                  </label>
+                  <label class="grid-size-field">
+                    <span class="grid-size-label">Высота</span>
+                    <input class="grid-size-input" id="grid-height-input" type="number" min="5" max="80" step="1" value="30">
+                  </label>
+                  <button class="ghost-button map-action-button" type="submit" id="apply-grid-size-button">Применить сетку</button>
+                </form>
+                <button class="ghost-button map-action-button" type="button" id="fill-floor-button">Залить карту</button>
+                <button class="ghost-button map-action-button" type="button" id="clear-map-button">Очистить карту</button>
+              </div>
+            </div>
+            <div class="map-grid-shell">
+              <div class="map-grid" id="map-grid" aria-label="Сетка карты"></div>
+              <div class="wall-overlay" id="wall-overlay" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar right-panel">
+        <section class="panel-card panel-card--scroll" data-tour="assets">
+          <div class="scroll-cap scroll-cap--top" aria-hidden="true"></div>
+          <div class="panel-heading">
+            <p class="panel-kicker">Assets</p>
+            <h2>Библиотека</h2>
+          </div>
+          <div class="asset-upload">
+            <input
+              class="asset-upload__input"
+              id="texture-upload"
+              type="file"
+              accept="image/*"
+              multiple
+            >
+            <label class="asset-upload__button ghost-button" for="texture-upload">
+              Добавить текстуры
+            </label>
+            <p class="asset-upload__hint">Выберите изображения из галереи устройства, чтобы добавить их в библиотеку.</p>
+          </div>
+          <div class="stock-assets">
+            <div class="panel-heading panel-heading--compact">
+              <p class="panel-kicker">Stock Set</p>
+              <h2>Базовые элементы карты</h2>
+            </div>
+            <div class="stock-grid" id="stock-grid"></div>
+          </div>
+          <div class="asset-list">
+            <div class="asset-item">Папка текстур</div>
+            <div class="asset-item">Пропсы и декор</div>
+            <div class="asset-item">Эффекты окружения</div>
+          </div>
+          <div class="user-textures" id="user-textures" hidden>
+            <div class="panel-heading panel-heading--compact">
+              <p class="panel-kicker">Custom</p>
+              <h2>Ваши текстуры</h2>
+            </div>
+            <div class="texture-grid" id="texture-grid"></div>
+          </div>
+          <div class="scroll-cap scroll-cap--bottom" aria-hidden="true"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="tour-layer" hidden aria-hidden="true">
+    <div class="tour-backdrop"></div>
+    <svg class="tour-connector" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <marker id="tour-arrowhead" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z"></path>
+        </marker>
+      </defs>
+      <path class="tour-connector__path"></path>
+    </svg>
+    <section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <p class="tour-kicker">Пошаговое обучение</p>
+      <h2 id="tour-title"></h2>
+      <p class="tour-copy"></p>
+      <div class="tour-footer">
+        <span class="tour-progress" aria-live="polite"></span>
+        <div class="tour-actions">
+          <button class="ghost-button" type="button" data-tour-action="close">Закрыть</button>
+          <button class="ghost-button" type="button" data-tour-action="prev">Назад</button>
+          <button class="primary-button" type="button" data-tour-action="next">Далее</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
